@@ -43,9 +43,12 @@ func (o *Orchestrator) Compile(ctx context.Context, in *WorkflowInput) (*Compile
 	return o.stages.CompileDAG(ctx, in)
 }
 
-// Run executes workflow steps with checkpointing.
+// Run executes workflow steps with checkpointing. The caller's ctx is
+// propagated through RunSteps -> ExecuteOrder -> RunStep so that an
+// upstream cancel (e.g. the orchestration gateway aborting the run)
+// interrupts in-flight steps and halts further checkpoint writes.
 func (o *Orchestrator) Run(ctx context.Context, runID string, in *WorkflowInput) (*RunOutput, error) {
-	return o.stages.RunSteps(context.Background(), runID, in)
+	return o.stages.RunSteps(ctx, runID, in)
 }
 
 // Resume continues from last checkpoint.
